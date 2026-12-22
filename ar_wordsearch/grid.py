@@ -203,7 +203,51 @@ def detect_grid(frame):
     if np.linalg.norm(refined - pts, axis=2).max() < 6:
         corners = refined.reshape(4, 2)
 
-    return build_result(frame, corners, n_rows, n_cols)
+    res = build_result(frame, corners, n_rows, n_cols)
+    return fit_cells_to_letters(frame, res)          # ADDED
+
+
+# ADDED
+def ink_band_centers(profile):
+    """Centers of the ink bands in a projection profile (same rules as count_groups)."""
+    p = np.convolve(profile.astype(float), np.ones(5) / 5, mode="same")
+    if p.max() == 0:
+        return np.array([])
+    ink = (p > 0.2 * p.max()).astype(int)
+    edges = np.diff(np.concatenate([[0], ink, [0]]))
+    starts, ends = np.where(edges == 1)[0], np.where(edges == -1)[0]
+    keep = (ends - starts) >= 2
+    return ((starts + ends) / 2.0)[keep]
+
+# ADDED
+def fit_cells_to_letters(frame, res):
+    """
+    The frame corners include the frame line and any white margin before the
+    letters, so equal cells drift off the letters (first rows/cols too low,
+    last ones too high). Move the grid edges to half a cell pitch around the
+    first/last row and column of letters, then rebuild the result.
+    Keeps the original result if the letter bands cannot be measured reliably.
+    """
+    gray = res.warped if res.warped.ndim == 2 else cv2.cvtColor(res.warped, cv2.COLOR_BGR2GRAY)
+    Hh, W = gray.shape
+    gray = cv2.medianBlur(gray, 5)                            # remove noise specks before counting bands
+    binary = cv2.adaptiveThreshold(cv2.GaussianBlur(gray, (3, 3), 0), 255,
+                                   cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 31, 10)
+    m = int(MARGIN * min(Hh, W))
+    inner = np.zeros_like(binary)
+    inner[m:Hh - m, m:W - m] = binary[m:Hh - m, m:W - m]     # ignore the frame line itself
+    cx = ink_band_centers(inner.sum(axis=0))
+    cy = ink_band_centers(inner.sum(axis=1))
+    if len(cx) != res.n_cols or len(cy) != res.n_rows:
+        return res
+    px, py = np.diff(cx).mean(), np.diff(cy).mean()          # letter pitch (pixels)
+    if not (0.75 * CELL_PX < px < 1.25 * CELL_PX and 0.75 * CELL_PX < py < 1.25 * CELL_PX):
+        return res
+    x0, x1 = cx[0] - px / 2, cx[-1] + px / 2
+    y0, y1 = cy[0] - py / 2, cy[-1] + py / 2
+    box = np.float32([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]).reshape(-1, 1, 2)   # TL, TR, BR, BL
+    corners = cv2.perspectiveTransform(box, res.H_inv).reshape(4, 2)
+    return build_result(frame, corners, res.n_rows, res.n_cols)
 
 
 def draw_warped_debug(res):

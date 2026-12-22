@@ -1,0 +1,420 @@
+{
+  "n_synthetic": 1716,
+  "n_real": 2207,
+  "test_fonts": [
+    "ARIALNB.TTF",
+    "trebucbd.ttf",
+    "segoeui.ttf",
+    "framd.ttf",
+    "corbelb.ttf",
+    "Candarab.ttf",
+    "consolab.ttf",
+    "lucon.ttf",
+    "georgia.ttf",
+    "georgiab.ttf",
+    "cambriab.ttf"
+  ],
+  "methods": {
+    "final, sans-serif templates only": {
+      "synthetic_acc": 0.9598,
+      "synthetic_top3_acc": 0.986,
+      "per_condition": {
+        "clean": 0.9755,
+        "gauss_blur": 0.9685,
+        "motion_blur": 0.9196,
+        "noise": 0.9755,
+        "low_res": 0.951,
+        "tilt": 0.9685
+      },
+      "real_acc": {
+        "example_1": 1.0,
+        "example_2": 1.0,
+        "puzzle": 0.9444,
+        "sheetA": 0.98,
+        "sheetB": 1.0,
+        "sheetC": 1.0,
+        "sheetC_bright": 0.9644,
+        "sheetC_dark": 1.0,
+        "sheetC_distorted": 1.0,
+        "sheetC_noise": 1.0,
+        "sheetC_rot90": 1.0,
+        "sheetC_tilted": 1.0
+      }
+    },
+    "ncc": {
+      "synthetic_acc": 0.9481,
+      "synthetic_top3_acc": 0.9924,
+      "per_condition": {
+        "clean": 0.965,
+        "gauss_blur": 0.9476,
+        "motion_blur": 0.9126,
+        "noise": 0.965,
+        "low_res": 0.9406,
+        "tilt": 0.958
+      },
+      "real_acc": {
+        "example_1": 1.0,
+        "example_2": 1.0,
+        "puzzle": 0.9583,
+        "sheetA": 1.0,
+        "sheetB": 1.0,
+        "sheetC": 1.0,
+        "sheetC_bright": 0.9956,
+        "sheetC_dark": 1.0,
+        "sheetC_distorted": 1.0,
+        "sheetC_noise": 1.0,
+        "sheetC_rot90": 1.0,
+        "sheetC_tilted": 1.0
+      }
+    },
+    "ncc+holes": {
+      "synthetic_acc": 0.9522,
+      "synthetic_top3_acc": 0.9948,
+      "per_condition": {
+        "clean": 0.972,
+        "gauss_blur": 0.958,
+        "motion_blur": 0.9056,
+        "noise": 0.9685,
+        "low_res": 0.9406,
+        "tilt": 0.9685
+      },
+      "real_acc": {
+        "example_1": 1.0,
+        "example_2": 1.0,
+        "puzzle": 0.9167,
+        "sheetA": 1.0,
+        "sheetB": 1.0,
+        "sheetC": 1.0,
+        "sheetC_bright": 0.9956,
+        "sheetC_dark": 1.0,
+        "sheetC_distorted": 1.0,
+        "sheetC_noise": 1.0,
+        "sheetC_rot90": 1.0,
+        "sheetC_tilted": 1.0
+      }
+    },
+    "ncc+holes+aspect": {
+      "synthetic_acc": 0.9516,
+      "synthetic_top3_acc": 0.9942,
+      "per_condition": {
+        "clean": 0.9685,
+        "gauss_blur": 0.9545,
+        "motion_blur": 0.9126,
+        "noise": 0.9685,
+        "low_res": 0.9441,
+        "tilt": 0.9615
+      },
+      "real_acc": {
+        "example_1": 1.0,
+        "example_2": 1.0,
+        "puzzle": 0.9167,
+        "sheetA": 1.0,
+        "sheetB": 1.0,
+        "sheetC": 1.0,
+        "sheetC_bright": 0.9956,
+        "sheetC_dark": 1.0,
+        "sheetC_distorted": 1.0,
+        "sheetC_noise": 1.0,
+        "sheetC_rot90": 1.0,
+        "sheetC_tilted": 1.0
+      }
+    },
+    "ncc+rerank": {
+      "synthetic_acc": 0.9522,
+      "synthetic_top3_acc": 0.9889,
+      "per_condition": {
+        "clean": 0.9685,
+        "gauss_blur": 0.951,
+        "motion_blur": 0.9196,
+        "noise": 0.972,
+        "low_res": 0.9371,
+        "tilt": 0.965
+      },
+      "real_acc": {
+        "example_1": 1.0,
+        "example_2": 1.0,
+        "puzzle": 0.9097,
+        "sheetA": 0.98,
+        "sheetB": 1.0,
+        "sheetC": 1.0,
+        "sheetC_bright": 0.9956,
+        "sheetC_dark": 1.0,
+        "sheetC_distorted": 1.0,
+        "sheetC_noise": 1.0,
+        "sheetC_rot90": 1.0,
+        "sheetC_tilted": 1.0
+      }
+    },
+    "ncc+holes+aspect+rerank": {
+      "synthetic_acc": 0.9621,
+      "synthetic_top3_acc": 0.9948,
+      "per_condition": {
+        "clean": 0.9755,
+        "gauss_blur": 0.9615,
+        "motion_blur": 0.9406,
+        "noise": 0.979,
+        "low_res": 0.9476,
+        "tilt": 0.9685
+      },
+      "real_acc": {
+        "example_1": 1.0,
+        "example_2": 1.0,
+        "puzzle": 0.9375,
+        "sheetA": 0.98,
+        "sheetB": 1.0,
+        "sheetC": 1.0,
+        "sheetC_bright": 0.9956,
+        "sheetC_dark": 1.0,
+        "sheetC_distorted": 1.0,
+        "sheetC_noise": 1.0,
+        "sheetC_rot90": 1.0,
+        "sheetC_tilted": 1.0
+      }
+    }
+  },
+  "top_confusions": [
+    [
+      "O->Q",
+      18
+    ],
+    [
+      "M->N",
+      8
+    ],
+    [
+      "J->I",
+      6
+    ],
+    [
+      "D->Q",
+      5
+    ],
+    [
+      "Q->O",
+      5
+    ],
+    [
+      "W->M",
+      4
+    ],
+    [
+      "T->I",
+      3
+    ],
+    [
+      "Q->P",
+      2
+    ],
+    [
+      "Y->I",
+      2
+    ],
+    [
+      "H->B",
+      1
+    ],
+    [
+      "U->V",
+      1
+    ],
+    [
+      "G->Q",
+      1
+    ],
+    [
+      "M->K",
+      1
+    ],
+    [
+      "E->K",
+      1
+    ],
+    [
+      "F->P",
+      1
+    ]
+  ],
+  "per_font_acc": {
+    "ARIALNB.TTF": 0.8974,
+    "trebucbd.ttf": 0.9936,
+    "segoeui.ttf": 1.0,
+    "framd.ttf": 0.9615,
+    "corbelb.ttf": 0.9679,
+    "Candarab.ttf": 0.9936,
+    "consolab.ttf": 0.8974,
+    "lucon.ttf": 1.0,
+    "georgia.ttf": 0.9744,
+    "georgiab.ttf": 0.9487,
+    "cambriab.ttf": 0.9487
+  },
+  "real_errors": [
+    {
+      "image": "puzzle",
+      "true": "G",
+      "top3": [
+        "O",
+        "Q",
+        "D"
+      ],
+      "scores": [
+        0.854,
+        0.837,
+        0.769
+      ]
+    },
+    {
+      "image": "puzzle",
+      "true": "G",
+      "top3": [
+        "O",
+        "Q",
+        "G"
+      ],
+      "scores": [
+        0.849,
+        0.844,
+        0.764
+      ]
+    },
+    {
+      "image": "puzzle",
+      "true": "R",
+      "top3": [
+        "N",
+        "W",
+        "R"
+      ],
+      "scores": [
+        0.792,
+        0.755,
+        0.745
+      ]
+    },
+    {
+      "image": "puzzle",
+      "true": "S",
+      "top3": [
+        "B",
+        "S",
+        "R"
+      ],
+      "scores": [
+        0.738,
+        0.726,
+        0.688
+      ]
+    },
+    {
+      "image": "puzzle",
+      "true": "G",
+      "top3": [
+        "Q",
+        "O",
+        "G"
+      ],
+      "scores": [
+        0.843,
+        0.777,
+        0.721
+      ]
+    },
+    {
+      "image": "puzzle",
+      "true": "R",
+      "top3": [
+        "W",
+        "K",
+        "N"
+      ],
+      "scores": [
+        0.753,
+        0.721,
+        0.701
+      ]
+    },
+    {
+      "image": "puzzle",
+      "true": "C",
+      "top3": [
+        "Q",
+        "C",
+        "G"
+      ],
+      "scores": [
+        0.755,
+        0.746,
+        0.637
+      ]
+    },
+    {
+      "image": "puzzle",
+      "true": "V",
+      "top3": [
+        "Y",
+        "V",
+        "X"
+      ],
+      "scores": [
+        0.936,
+        0.876,
+        0.681
+      ]
+    },
+    {
+      "image": "puzzle",
+      "true": "S",
+      "top3": [
+        "B",
+        "S",
+        "R"
+      ],
+      "scores": [
+        0.848,
+        0.77,
+        0.622
+      ]
+    },
+    {
+      "image": "sheetA",
+      "true": "Q",
+      "top3": [
+        "O",
+        "Q",
+        "D"
+      ],
+      "scores": [
+        0.957,
+        0.888,
+        0.749
+      ]
+    },
+    {
+      "image": "sheetA",
+      "true": "Q",
+      "top3": [
+        "O",
+        "Q",
+        "D"
+      ],
+      "scores": [
+        0.956,
+        0.893,
+        0.748
+      ]
+    },
+    {
+      "image": "sheetC_bright",
+      "true": "U",
+      "top3": [
+        "L",
+        "U",
+        "E"
+      ],
+      "scores": [
+        0.982,
+        0.79,
+        0.787
+      ]
+    }
+  ]
+}

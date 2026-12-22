@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+.venv/
+venv/
+env/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/settings.json
+
+# runtime output (keep results/ - the measurement results are a deliverable)
+snapshots/
+*.out
+*.log
+*.prof
+
+# course files that are not part of the code
+CV_Final_Project_*.pdf
+*.zip
+*.rar
+
+# Anaconda Navigator / Jupyter local database (not project code)
+anaconda_projects/
+
+
+docs/
+
+t3_walkthrough.ipynb
+
+my_tests.ipynb
