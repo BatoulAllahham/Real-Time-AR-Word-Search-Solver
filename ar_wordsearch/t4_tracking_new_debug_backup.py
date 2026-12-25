@@ -1,7 +1,5 @@
 import cv2
 import numpy as np
-
-
 class OpticalFlowTracker:
     def __init__(self, max_corners=200, min_points=12, blur_threshold=50.0):
         self.max_corners = max_corners

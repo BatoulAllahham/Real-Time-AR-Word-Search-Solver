@@ -10,7 +10,6 @@ from .tracking import TrackingStateMachine, GridStabilizer, TrackingState, draw_
 from .t4_tracking_new import OpticalFlowTracker
 from .t4_voting_new import TemporalVoter
 
-
 class T4Runner:
     def __init__(self, source, page=1):
         self.source = source
