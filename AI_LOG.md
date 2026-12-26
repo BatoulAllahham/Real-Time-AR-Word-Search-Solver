@@ -32,6 +32,21 @@
 - Using a simple while True loop without stage timing in the initial draft: changed at our request to include time.perf_counter() for every pipeline stage (read, prep, downscale, grid, ui) to easily identify bottlenecks later.
 - Saving snapshots as processed (binary) images: rejected. Changed to save last_frame (original full-res BGR) to preserve maximum quality for T3 (Letter Recognition).
 
+## T2 - Grid Detection (grid.py)
+
+**Assistant used:** Claude.
+
+**What it was used for**
+- Drafting the initial version of `grid.py` and iterating toward a simpler grid-detection flow.
+- Reviewing corner-labeling gaps after noticing the detected corners were not marked on the image.
+
+**Accepted**
+- Selecting the most regular grid candidate during detection.
+
+**Rejected / changed**
+- FFT-based periodicity estimation: replaced with a projection profile approach for simpler interpretation and easier debugging.
+- Unlabeled corner output: added corner numbering/markers on the rendered image to verify corner ordering visually.
+
 ## T3 - Letter Recognition and Word Search
 
 **Assistant used:** Claude (Claude Code, in VS Code).
@@ -73,6 +88,20 @@
 - T4/T5 fixes : voting rotated the scores twice (wrong cells
   on a rotated sheet); the app quit on the first dropped camera frame.
 
+## T5 - AR Overlay (ar.py)
+
+**Assistant used:** Claude.
+
+**What it was used for**
+- Assisting with the initial `ar.py` and unit tests, and adding walkthrough explanations.
+- Hardening and speeding up rendering: ROI-scoped RGBA projection with `uint16` blending, T3 result validation, Hold/Ghost persistence, paper-relative skin occlusion masking, adaptive corner smoothing, rate-limited logging, and exception-safe `__call__` behavior.
+
+**Accepted**
+- Single-pass RGBA overlay projection restricted to the active bounding-box ROI verified on real images.
+- Hold/Ghost hysteresis and input/quad safety guards to prevent crashes and flicker.
+
+**Rejected / changed**
+- Initial unguarded overlay rendering and full-frame blending: replaced with validated caching, ROI projection, and fallback rendering so malformed inputs or dropped detections do not break the stream.
 ## B2 - Free-Path Word Search and Multiple Path Navigation
 
 **Algorithm** Got inspired by some online resources like Word Search II on youtube: https://youtu.be/asbcE9mZz_U?si=Whs0FaLHt6lzzyCH and AlgoMonster website https://algo.monster/liteproblems/212.
