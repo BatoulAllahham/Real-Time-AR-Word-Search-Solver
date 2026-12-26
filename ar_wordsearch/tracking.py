@@ -467,15 +467,8 @@ class TemporalVoter:
         self.weight_history.clear()
 
     def add_frame(self, glyphs):
-        grids = self.reader.read_grid_all(
-            glyphs, self.n_rows, self.n_cols
-        )
+        scores = self.reader.score_all(glyphs)
 
-        scores = np.stack(
-            [grid.scores for grid in grids], axis=0
-        )
-
-        # Confidence margin for every cell and orientation.
         sorted_scores = np.sort(scores, axis=-1)
         margins = (
             sorted_scores[..., -1]

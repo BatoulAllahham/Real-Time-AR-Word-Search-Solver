@@ -252,6 +252,9 @@ class ARWordSearchApp:
         paused = False
         last_frame: np.ndarray | None = None
         frame_idx = 0
+        is_live = isinstance(self.source, int) or str(self.source).lower().startswith(("http", "rtsp"))
+        failed_reads = 0
+        MAX_FAILED_READS = 30            # ~1 s of missing frames -> the camera really stopped
 
         try:
             while True:
@@ -260,7 +263,12 @@ class ARWordSearchApp:
                     ok, frame = video.read()
                     self._update_stage("read", (time.perf_counter() - t0) * 1000.0)
                     if not ok or frame is None:
+                        if is_live and failed_reads < MAX_FAILED_READS:
+                            failed_reads += 1     # skip the dropped frame, try the next one
+                            time.sleep(0.01)
+                            continue
                         break
+                    failed_reads = 0
 
                     if self.mirror:
                         frame = cv2.flip(frame, 1)
