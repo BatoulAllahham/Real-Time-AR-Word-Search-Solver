@@ -42,6 +42,7 @@ python -m ar_wordsearch --source 0 --words words.txt --mirror --detect-width 640
 
 # Video file, image, or folder input
 python -m ar_wordsearch --source Images/example_2.jpg --words words.txt
+python -m ar_wordsearch --source data/photos/sheetC_video.mp4 --words data/photos/sheetC_words.txt
 ### IP Camera / Network Stream
 
 # MJPEG / HTTP stream from a phone IP camera app
