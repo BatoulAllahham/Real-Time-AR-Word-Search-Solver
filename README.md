@@ -1,4 +1,4 @@
-```markdown
+````markdown
 # Real-Time AR Word Search Solver
 
 A modular computer vision pipeline that detects a word search grid in real time, reads and solves target words, tracks the page across frames, and projects highlighted strokes back onto the video feed.
@@ -7,7 +7,7 @@ A modular computer vision pipeline that detects a word search grid in real time,
 
 - **T1 — Video Input (`video.py`, `preprocess.py`):** Streams frames from camera indices, video files, image folders, or network streams.
 - **T2 — Grid Detection & Rectification (`grid.py`):** Locates grid corners, estimates homography, and warps cells to a uniform space.
-- **T3 — OCR & Word Search (`letters.py`, `search.py`):** Extracts glyphs and matches target word coordinates.
+- **T3 — Template Matching & Word Search (`letters.py`, `search.py`):** Extracts glyphs and matches target word coordinates.
 - **T4 — Tracking & Temporal Voting (`tracking.py`):** to reduce full detections and stabilize predictions.
 - **T5 — AR Overlay (`ar.py`):** Renders RGBA strokes inside a bounding-box ROI, applies adaptive corner smoothing, holds/ghosts transient dropouts, masks hand occlusions against a paper baseline, and draws the status bar.
 
@@ -16,15 +16,14 @@ A modular computer vision pipeline that detects a word search grid in real time,
   eight neighboring directions without reusing cells.
   Supports multiple occurrences and interactive path navigation.
 
-
 ## Setup
 
 Use Python 3.11 with OpenCV and NumPy installed in your environment:
 
 ```bash
 python -m pip install -r requirements.txt
-
 ```
+````
 
 ## Running the Demo
 
@@ -49,7 +48,7 @@ python -m ar_wordsearch --source Images/example_2.jpg --words words.txt
 python -m ar_wordsearch --source "http://<PHONE_IP>:8080/video" --words words.txt
 
 
-#To try the free path 
+#To try the free path
 python -m ar_wordsearch --source "http://<PHONE_IP>:8080/video" --words words.txt --free-path
 
 
@@ -58,7 +57,6 @@ standard straight-line word search.
 
 
 ```
-
 
 ### Bonus B2 — Free-Path Word Search
 
@@ -80,19 +78,16 @@ to change direction between adjacent cells.
 - Fall back to straight-line tolerant search when no exact
   free path is found.
 
-
-
 ## Controls
 
-* `q` / `ESC`: Quit and print the session summary
-* `p` / `Space`: Pause or resume playback
-* `s`: Save a snapshot to the snapshot directory
-* `d`: Toggle debug telemetry and corner/cell markers
-* `r`: Reset tracking, voting, and overlay state
-* `Tab`: Select the next word with multiple paths (free-path mode)
-* `n`: Display the next path of the selected word (free-path mode)
-* `b`: Display the previous path of the selected word (free-path mode)
-
+- `q` / `ESC`: Quit and print the session summary
+- `p` / `Space`: Pause or resume playback
+- `s`: Save a snapshot to the snapshot directory
+- `d`: Toggle debug telemetry and corner/cell markers
+- `r`: Reset tracking, voting, and overlay state
+- `Tab`: Select the next word with multiple paths (free-path mode)
+- `n`: Display the next path of the selected word (free-path mode)
+- `b`: Display the previous path of the selected word (free-path mode)
 
 ```
 
