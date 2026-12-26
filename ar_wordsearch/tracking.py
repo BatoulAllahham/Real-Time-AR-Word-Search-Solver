@@ -70,8 +70,12 @@ from enum import Enum
 import cv2
 import numpy as np
 
-from .search import SolveResult, exact_search, search_words
-
+from .search import (
+    SolveResult,
+    exact_search,
+    search_words,
+    free_path_search
+    )
 __all__ = [
     "TrackingState",
     "TrackingStateMachine",
@@ -512,7 +516,7 @@ class TemporalVoter:
             for k in range(4)
         ]
 
-    def solve_voted(self, grids, words):
+    def solve_voted(self, grids, words,  free_path=False):#add the free path for the bonus
         if grids is None or len(grids) != 4:
             raise ValueError(
                 "Expected four voted orientation grids"
@@ -521,12 +525,17 @@ class TemporalVoter:
         best = None
         best_key = None
         counts = {}
-
+        #bonus
         for k, grid in enumerate(grids):
-            found = sum(
+            if free_path: 
+                found = len(free_path_search(grid.letters, words))
+        ######
+            else:
+                found = sum(
                 1 for word in words
-                if exact_search(grid.letters, word)
-            )
+                if exact_search(grid.letters, word))
+           
+
 
             counts[k] = found
             key = (found, float(grid.conf.mean()))
@@ -537,7 +546,7 @@ class TemporalVoter:
 
         return SolveResult(
             best,
-            search_words(best, words),
+            search_words(best, words,free_path=free_path),
             best.rotation,
             counts,
         )

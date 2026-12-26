@@ -11,6 +11,11 @@ A modular computer vision pipeline that detects a word search grid in real time,
 - **T4 — Tracking & Temporal Voting (`tracking.py`):** to reduce full detections and stabilize predictions.
 - **T5 — AR Overlay (`ar.py`):** Renders RGBA strokes inside a bounding-box ROI, applies adaptive corner smoothing, holds/ghosts transient dropouts, masks hand occlusions against a paper baseline, and draws the status bar.
 
+- **B2 — Free-Path Word Search (`bonus.py`):** Uses Trie-based DFS
+  and Backtracking to find words along non-linear paths across
+  eight neighboring directions without reusing cells.
+  Supports multiple occurrences and interactive path navigation.
+
 
 ## Setup
 
@@ -43,7 +48,39 @@ python -m ar_wordsearch --source Images/example_2.jpg --words words.txt
 # MJPEG / HTTP stream from a phone IP camera app
 python -m ar_wordsearch --source "http://<PHONE_IP>:8080/video" --words words.txt
 
+
+#To try the free path 
+python -m ar_wordsearch --source "http://<PHONE_IP>:8080/video" --words words.txt --free-path
+
+
+Without the `--free-path` flag, the application uses the
+standard straight-line word search.
+
+
 ```
+
+
+### Bonus B2 — Free-Path Word Search
+
+Enable free-path mode using the `--free-path` flag.
+
+Unlike the standard word search, free-path mode allows words
+to change direction between adjacent cells.
+
+#### Features
+
+- Search across all eight neighboring directions.
+- Support straight and non-linear word paths.
+- Prevent cell reuse within the same path.
+- Find all valid exact paths for each target word.
+- Navigate between multiple paths interactively.
+- Display the current path index and total number of paths.
+- Render directional arrows on the AR overlay.
+- Support grid orientation selection and temporal voting.
+- Fall back to straight-line tolerant search when no exact
+  free path is found.
+
+
 
 ## Controls
 
@@ -52,6 +89,10 @@ python -m ar_wordsearch --source "http://<PHONE_IP>:8080/video" --words words.tx
 * `s`: Save a snapshot to the snapshot directory
 * `d`: Toggle debug telemetry and corner/cell markers
 * `r`: Reset tracking, voting, and overlay state
+* `Tab`: Select the next word with multiple paths (free-path mode)
+* `n`: Display the next path of the selected word (free-path mode)
+* `b`: Display the previous path of the selected word (free-path mode)
+
 
 ```
 

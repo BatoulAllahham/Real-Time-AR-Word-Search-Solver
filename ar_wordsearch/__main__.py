@@ -30,18 +30,31 @@ logger = logging.getLogger(__name__)
 def parse_source(raw: str) -> int | str:
     return int(raw) if raw.isdigit() else raw
 
-
-def solve_result_to_overlay_dict(solve_result: SolveResult | None) -> dict[str, dict[str, Any]]:
+#edited for the bonus task
+def solve_result_to_overlay_dict(solve_result: SolveResult | None,path_indices=None) -> dict[str, dict[str, Any]]:##bonus
     if solve_result is None:
         return {}
-    return {
-        match.word: {
+    ###
+    path_indices = path_indices or {}
+    results = {}
+    for match in solve_result.matches:
+        paths = [match.cells] + match.others
+        idx = path_indices.get(match.word, 0) % len(paths)
+        results[match.word] = {
             "found": bool(match.found),
             "status": match.status,
-            "cells": list(match.cells),
+            "cells": list(paths[idx]),
         }
-        for match in solve_result.matches
-    }
+    return results
+####
+    # return {
+    #     match.word: {
+    #         "found": bool(match.found),
+    #         "status": match.status,
+    #         "cells": list(match.cells),
+    #     }
+    #     for match in solve_result.matches
+    # }
 
 
 def update_tracked_corners_only(
@@ -79,7 +92,9 @@ class ARWordSearchApp:
         cover_interval: int = 4,
         snapshot_dir: str | Path = "snapshots",
         template_path: str | Path | None = None,
+        free_path: bool = False,
     ) -> None:
+        
         self.source = source
         self.words_path = Path(words_path)
         self.words = load_words(self.words_path)
@@ -104,6 +119,11 @@ class ARWordSearchApp:
 
         self.grid: GridResult | None = None
         self.solve_result: SolveResult | None = None
+        ####bonus 
+        self.free_path = free_path
+        self.path_indices = {}
+        self.selected_word = None
+        ###
         self.track_frame_count = 0
         self.blur_started_at: float | None = None
         self.max_blur_duration = 2.0
@@ -122,6 +142,10 @@ class ARWordSearchApp:
     def reset_pipeline(self) -> None:
         self.grid = None
         self.solve_result = None
+        #for the bonus
+        self.path_indices.clear()
+        self.selected_word = None
+        ######
         self.stabilizer.reset()
         self.tracker.reset()
         if self.voter is not None:
@@ -132,6 +156,80 @@ class ARWordSearchApp:
         self.machine.state = TrackingState.SEARCH
         self.overlay.set_results({})
         self.overlay.set_state(self.machine.get_state())
+        self.overlay.set_path_info()##bonus
+
+    #added the new methods for the bonus
+
+    def update_paths(self):
+        if self.solve_result is None:
+            return
+        words = []
+
+        for match in self.solve_result.matches:
+            if match.found and match.others:
+                words.append(match.word)
+                count = 1 + len(match.others)
+                self.path_indices[match.word] = (
+                self.path_indices.get(match.word, 0) % count)
+
+        if self.selected_word not in words:
+            self.selected_word = words[0] if words else None
+        self.refresh_overlay()
+
+
+    def refresh_overlay(self):
+        self.overlay.set_results(
+            solve_result_to_overlay_dict(
+            self.solve_result,self.path_indices))
+        self.overlay.set_path_info()
+
+        if self.free_path and self.solve_result:
+            for match in self.solve_result.matches:
+                if match.word == self.selected_word and match.found:
+                    self.overlay.set_path_info(
+                        word=match.word,
+                        index=self.path_indices.get(match.word, 0),
+                        count=1 + len(match.others))
+                    break
+
+
+    def select_next_word(self):
+        if self.solve_result is None:
+            return
+
+        words = [
+        match.word
+        for match in self.solve_result.matches
+        if match.found and match.others]
+
+        if not words:
+            return
+
+        if self.selected_word not in words:
+            self.selected_word = words[0]
+        else:
+            idx = words.index(self.selected_word)
+            self.selected_word = words[(idx + 1) % len(words)]
+
+        print(f"Selected word: {self.selected_word}")
+        self.refresh_overlay()
+
+
+    def cycle_path(self, step=1):
+        if self.solve_result is None or self.selected_word is None:
+            return
+
+        for match in self.solve_result.matches:
+            if match.word == self.selected_word and match.found:
+                count = 1 + len(match.others)
+                idx = (self.path_indices.get(match.word, 0) + step) % count
+                self.path_indices[match.word] = idx
+                self.refresh_overlay()
+                print(f"{match.word}: Path {idx + 1}/{count}")
+                break
+
+        
+#########
 
     def _update_stage(self, name: str, elapsed_ms: float) -> None:
         prev = self.stage_ms[name]
@@ -222,10 +320,12 @@ class ARWordSearchApp:
                                 self.grid.n_rows,
                                 self.grid.n_cols,
                                 self.words,
+                                free_path=self.free_path,#added for the bonus
                             )
                             self._update_stage("ocr_solve", (time.perf_counter() - t0) * 1000.0)
 
-                            self.overlay.set_results(solve_result_to_overlay_dict(self.solve_result))
+                            # self.overlay.set_results(solve_result_to_overlay_dict(self.solve_result))
+                            self.update_paths()#for the bonus
                             self.tracker.initialize(frame, self.grid.corners)
                             self.voter = TemporalVoter(
                                 self.reader,
@@ -279,25 +379,32 @@ class ARWordSearchApp:
                                             self.grid.n_cols,
                                         )
                                         voted_grids = self.voter.add_frame(glyphs)
-                                        if voted_grids is not None:
+                                        if voted_grids is not None:###bonus the free path
                                             self.solve_result = self.voter.solve_voted(
-                                                voted_grids, self.words
+                                                voted_grids, self.words,free_path=self.free_path
                                             )
-                                            self.overlay.set_results(
-                                                solve_result_to_overlay_dict(self.solve_result)
-                                            )
+                                            # self.overlay.set_results(
+                                            #     solve_result_to_overlay_dict(self.solve_result)
+                                            # )
+                                            self.update_paths()#bonus
                                         self._update_stage(
-                                            "ocr_solve", (time.perf_counter() - t0) * 1000.0
-                                        )
+                                            "ocr_solve", (time.perf_counter() - t0) * 1000.0)
 
                     elif state == TrackingState.LOST:
                         self.grid = None
+                        #for the bonus
+                        self.solve_result = None
+                        self.path_indices.clear()
+                        self.selected_word = None
+                        self.overlay.set_results({})
+                        #####
                         self.stabilizer.reset()
                         if self.voter is not None:
                             self.voter.reset()
                         self.voter = None
                         self.track_frame_count = 0
                         self.machine.transition("retry_search")
+                        self.overlay.set_path_info()###bonus
 
                 assert last_frame is not None
                 t0 = time.perf_counter()
@@ -338,6 +445,16 @@ class ARWordSearchApp:
                 elif key in (ord("d"), ord("r")):
                     self.overlay.handle_key(key)
 
+                #for bonus
+                elif key == 9 and self.free_path: #	اختيار الكلمة التالية التي تمتلك عدة مسارات
+                    self.select_next_word()
+
+                elif key == ord("n") and self.free_path: #المسار التالي
+                    self.cycle_path(1)
+
+                elif key == ord("b") and self.free_path:#	المسار السابق
+                    self.cycle_path(-1)
+
         finally:
             video.release()
             cv2.destroyAllWindows()
@@ -346,6 +463,8 @@ class ARWordSearchApp:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    ##for bonus
+    
     parser = argparse.ArgumentParser(description="Real-Time AR Word Search Solver")
     parser.add_argument("--source", default="0", help="Camera index, URL, video path, or folder")
     parser.add_argument("--words", required=True, help="Path to words.txt (one word per line)")
@@ -356,6 +475,8 @@ def main() -> None:
     parser.add_argument("--cover-interval", type=int, default=4, help="Refresh warped for occlusion check")
     parser.add_argument("--snapshot-dir", default="snapshots", help="Directory for saved snapshots")
     parser.add_argument("--templates", default=None, help="Optional path to letters.npz")
+    parser.add_argument("--free-path",action="store_true",help="Enable bonus free-path word search")
+
     args = parser.parse_args()
 
     app = ARWordSearchApp(
@@ -368,6 +489,7 @@ def main() -> None:
         cover_interval=args.cover_interval,
         snapshot_dir=args.snapshot_dir,
         template_path=args.templates,
+        free_path=args.free_path,#####
     )
     app.run()
 

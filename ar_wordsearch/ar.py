@@ -124,7 +124,7 @@ def cell_rect(r: int, c: int) -> Tuple[int, int, int, int]:
     """Return ``(x0, y0, x1, y1)`` bounding box of cell ``(r, c)`` in warp space."""
     return c * CELL_PX, r * CELL_PX, (c + 1) * CELL_PX, (r + 1) * CELL_PX
 
-
+###bonus
 def draw_stroke(img: np.ndarray, points: List[Tuple[float, float]], color: Tuple[int, ...]) -> None:
     """Draw a thick anti-aliased polyline with rounded end caps."""
     pts = [(int(round(x)), int(round(y))) for x, y in points]
@@ -132,6 +132,17 @@ def draw_stroke(img: np.ndarray, points: List[Tuple[float, float]], color: Tuple
         cv2.line(img, a, b, color, LINE_WIDTH, cv2.LINE_AA)
     for p in (pts[0], pts[-1]):
         cv2.circle(img, p, LINE_WIDTH // 2, color, -1, cv2.LINE_AA)
+    ##bonus
+    if len(pts) >= 2:
+        cv2.arrowedLine(
+        img,
+        pts[-2],
+        pts[-1],
+        color,
+        LINE_WIDTH,
+        cv2.LINE_AA,
+        tipLength=0.4
+        )
 
 
 def make_overlay(
@@ -392,6 +403,11 @@ class AROverlay:
         self.results: Dict[str, Dict[str, Any]] = {}
         self.state: Optional[str] = None
         self.debug = False
+        #bonus
+        self.selected_word = None
+        self.path_index = 0
+        self.path_count = 0
+        ##
         self.on_reset = on_reset
         self.hold_frames = max(0, int(hold_frames))
         self.ghost_frames = max(0, int(ghost_frames))
@@ -439,6 +455,11 @@ class AROverlay:
             self._current = found_now
             self.results = clean
             self._version += 1 if not clean else 0
+    ##for the bonus
+    def set_path_info(self, word=None, index=0, count=0):
+        self.selected_word = word
+        self.path_index = index
+        self.path_count = count
 
     def set_state(self, state: Any) -> None:
         """Set pipeline state label (string or Enum) displayed in the status bar."""
@@ -461,6 +482,9 @@ class AROverlay:
             self._current = {}
             self._hold.clear()
             self.results = {}
+            ##bonus
+            self.set_path_info()
+            ##
             self._version += 1
         if self.on_reset is not None:
             try:
@@ -687,5 +711,14 @@ class AROverlay:
             out = draw_status_bar(out, self.words, found, self.colors, state, self._fps)
         except Exception:
             self._log_limited("bar", logging.ERROR, "AR status bar failed", exc_info=True)
+        ##bonus
+
+        if self.selected_word and self.path_count > 0:
+            text = (
+            f"{self.selected_word} | "
+            f"Path {self.path_index + 1}/{self.path_count} | "
+            "[TAB] Word [N] Next [B] Back")
+            draw_text(out, text, 15, 110, (0, 255, 255))
+
         self.last_ms = (time.perf_counter() - t0) * 1000.0
         return out

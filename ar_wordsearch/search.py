@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .letters import ALPHABET
+from .bonus_test import Trie, WordSearchSolver
 
 # direction name -> (d_row, d_col): where the word goes, in the reading orientation
 DIRECTIONS = {
@@ -146,13 +147,50 @@ def tolerant_search(grid, word, max_subs=None):
                 best, best_key = (start, name, cells, subs), key
     return best
 
+
+#for the bonus
+#هي الدالة بتستقبل شبكة الحروف والكلمات المطلوبة، وبترجع جميع المسارات الممكنة لكل كلمة.
+def free_path_search(letters, words):
+    trie = Trie()
+
+    for word in words:
+        trie.insert(word)
+
+    solver = WordSearchSolver(letters, trie)
+
+    return solver.find_all_words()
+
 # مندور اكزاكت واذا ما لقاها بدور مع شك
-def search_words(grid, words, tolerant=True, verbose=False):
+def search_words(grid, words, tolerant=True, verbose=False,free_path=False): #added the free_path for the bonus
     """Search every word; cells are converted to T2 (original) coordinates.
     Step 1: exact search. Step 2 (only if step 1 finds nothing): tolerant search.
     verbose=True prints which step decided each word."""
     to_orig = grid.to_original
     matches = []
+
+    #for the bonus
+    if free_path:
+        all_paths = free_path_search(grid.letters, words)
+        for w in words:
+            paths = all_paths.get(w, [])
+
+            if paths:
+                matches.append(WordMatch(word=w,status="found",start=to_orig(*paths[0][0]),direction="FREE",cells=[to_orig(*p) for p in paths[0]],
+                others=[
+                    [to_orig(*p) for p in path]
+                    for path in paths[1:]]))
+            else:
+                matches.extend(
+                search_words(grid, [w],tolerant=tolerant,
+                    verbose=verbose,
+                    free_path=False)
+            )
+
+        return matches
+    #######
+
+
+
     for w in words:
         occ = exact_search(grid.letters, w)                      # step 1: exact
         if occ:
@@ -179,18 +217,24 @@ def search_words(grid, words, tolerant=True, verbose=False):
     return matches
 
 # اختيار الدوران يلي عنده بحقق اعلى عدد كلمات اكزاكت، بعد اختيار الدوران بشغل البحث
-def solve(reader, glyphs, n_rows, n_cols, words, rotations=(0, 1, 2, 3), verbose=False):
+def solve(reader, glyphs, n_rows, n_cols, words, rotations=(0, 1, 2, 3), verbose=False, free_path = False):##added the free_path for the bonus
     """Read the grid in each rotation, pick the one where the most words are
     found exactly (ties -> higher mean confidence), then run the full search."""
     best, best_key, counts = None, None, {}
     grids = reader.read_grid_all(glyphs, n_rows, n_cols)
     for k in rotations:
         g = grids[k]
-        n = sum(1 for w in words if exact_search(g.letters, w))
+        # n = sum(1 for w in words if exact_search(g.letters, w))
+        #bonus
+        if free_path:
+            n = len(free_path_search(g.letters, words))
+        else:
+            n = sum(1 for w in words if exact_search(g.letters, w))
+        ######
         counts[k] = n
         key = (n, float(g.conf.mean()))
         if best_key is None or key > best_key:
             best, best_key = g, key
     if verbose:
         print(f"words found exactly per rotation {counts} -> chosen {best.rotation * 90} deg")
-    return SolveResult(best, search_words(best, words, verbose=verbose), best.rotation, counts)
+    return SolveResult(best, search_words(best, words, verbose=verbose, free_path=free_path), best.rotation, counts)#the bonus
