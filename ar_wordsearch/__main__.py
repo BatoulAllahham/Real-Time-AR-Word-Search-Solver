@@ -273,6 +273,13 @@ class ARWordSearchApp:
                     self.state_frames[state] += 1
 
                     if state == TrackingState.SEARCH:
+                        if getattr(self.machine, "second_page_logged", False) and getattr(self, "solve_result", None) is not None:
+                            print("[SEARCH] Resetting for second page re-read from start.", flush=True)
+                            self.solve_result = None
+                            self.grid = None
+                            self.voter = None
+                            self.track_frame_count = 0
+                            self.tracker.reset()
                         t0 = time.perf_counter()
                         self.full_detection_calls += 1
                         small, scale = resize_to_width(frame, target_width=self.detect_width)

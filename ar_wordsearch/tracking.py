@@ -108,12 +108,22 @@ class TrackingStateMachine:
 
     def __init__(self):
         self.state = TrackingState.SEARCH
+        self.reached_track = False
+        self.second_page_logged = False
+        self.pending_second_page_rescan = False
 
     def transition(self, event):
         key = (self.state, event)
         if key not in self.TRANSITIONS:
             raise ValueError(f"Invalid event '{event}' in state {self.state.value}")
+        prev = self.state
         self.state = self.TRANSITIONS[key]
+        if self.state == TrackingState.TRACK:
+            self.reached_track = True
+        if prev == TrackingState.TRACK and self.state == TrackingState.LOST and self.reached_track and not self.second_page_logged:
+            self.second_page_logged = True
+            self.pending_second_page_rescan = True
+            print("[PAGE] Reached second page (TRACK -> LOST).", flush=True)
         return self.state
 
     def get_state(self):
