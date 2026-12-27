@@ -80,6 +80,10 @@ def update_tracked_corners_only(
     return grid
 
 
+T4_MAX_BLUR_DURATION = 2.0
+T4_PAGE_CHANGE_INTERVAL = 25
+T4_PAGE_CHANGE_THRESHOLD = 0.35
+
 class ARWordSearchApp:
     def __init__(
         self,
@@ -154,6 +158,12 @@ class ARWordSearchApp:
         self.track_frame_count = 0
         self.blur_started_at = None
         self.machine.state = TrackingState.SEARCH
+        self.t4_blur_started_at = None
+        self.t4_track_frames = 0
+        self.t4_ref_letters = None
+        self.t4_ref_conf = None
+        self.t4_ref_rotation = 0
+        self.t4_page_candidates = 0
         self.overlay.set_results({})
         self.overlay.set_state(self.machine.get_state())
         self.overlay.set_path_info()##bonus
@@ -299,6 +309,8 @@ class ARWordSearchApp:
                             )
                             self.stabilizer.reset()
                             self.machine.transition("grid_detected")
+                        if getattr(self, "verbose_log", False):
+                            print("Grid detected. Entering LOCK.", flush=True)
                         self._update_stage("detect", (time.perf_counter() - t0) * 1000.0)
 
                     elif state == TrackingState.LOCK:
@@ -321,6 +333,8 @@ class ARWordSearchApp:
                         self._update_stage("detect", (time.perf_counter() - t0) * 1000.0)
 
                     elif state == TrackingState.READ:
+                        if self.grid is not None and self.grid.warped is not None and getattr(self, "verbose_log", False):
+                            print(f"READ DEBUG: rows={self.grid.n_rows}, cols={self.grid.n_cols}, warped_shape={self.grid.warped.shape}, corners={self.grid.corners.tolist()}", flush=True)
                         if self.grid is None or self.grid.warped is None:
                             self.grid = None
                             self.machine.transition("grid_lost")
@@ -329,6 +343,7 @@ class ARWordSearchApp:
                             glyphs = extract_grid_glyphs(
                                 self.grid.warped, self.grid.n_rows, self.grid.n_cols
                             )
+                            self._last_glyphs = glyphs
                             self.solve_result = solve(
                                 self.reader,
                                 glyphs,
@@ -337,6 +352,14 @@ class ARWordSearchApp:
                                 self.words,
                                 free_path=self.free_path,#added for the bonus
                             )
+                            self.solve_result = _t4_auto_switch_words(self, self.solve_result)
+                            if getattr(self, 'verbose_log', False) and self.solve_result is not None:
+                                _t4_print_results('T3 READING RESULTS', self.solve_result, (time.perf_counter() - t0) * 1000.0)
+                                if getattr(self.solve_result, 'grid', None) is not None:
+                                    self.t4_ref_letters = getattr(self.solve_result.grid, 'letters', None)
+                                    self.t4_ref_conf = getattr(self.solve_result.grid, 'conf', None)
+                                    self.t4_ref_rotation = getattr(self.solve_result.grid, 'rotation', 0)
+                                    self.t4_page_candidates = 0
                             self._update_stage("ocr_solve", (time.perf_counter() - t0) * 1000.0)
 
                             # self.overlay.set_results(solve_result_to_overlay_dict(self.solve_result))
@@ -358,6 +381,11 @@ class ARWordSearchApp:
                             t0 = time.perf_counter()
                             success, updated_corners, metrics = self.tracker.update(frame)
                             self._update_stage("track", (time.perf_counter() - t0) * 1000.0)
+                            if getattr(self, "verbose_log", False) and success and isinstance(metrics, dict):
+                                pts = metrics.get("points", metrics.get("tracked_points", 0))
+                                inl = metrics.get("inliers", pts)
+                                err = metrics.get("reproj_error", metrics.get("reprojection_error", 0.0))
+                                print(f"TRACK: points={pts}, inliers={inl}, reprojection error={float(err):.2f}px", flush=True)
 
                             if not success or updated_corners is None:
                                 self.machine.transition("tracking_failed")
@@ -398,6 +426,16 @@ class ARWordSearchApp:
                                             self.solve_result = self.voter.solve_voted(
                                                 voted_grids, self.words,free_path=self.free_path
                                             )
+                                            if getattr(self, "verbose_log", False):
+                                                sample_idx = getattr(self.voter, "count", None)
+                                                win_size = getattr(self.voter, "window_size", self.voting_window)
+                                                if sample_idx is not None:
+                                                    print(f"TEMPORAL VOTING: sample {sample_idx}/{win_size}", flush=True)
+                                                if self.grid is not None:
+                                                    _sz = _t4_measure_cell_size(self.grid.corners, self.grid.n_rows, self.grid.n_cols)
+                                                    if _sz is not None:
+                                                        print(f"CELL SIZE: width={_sz[0]:.2f}px, height={_sz[1]:.2f}px, smallest edge={_sz[2]:.2f}px", flush=True)
+                                                _t4_print_results("TEMPORAL VOTING RESULTS", self.solve_result)
                                             # self.overlay.set_results(
                                             #     solve_result_to_overlay_dict(self.solve_result)
                                             # )
@@ -476,6 +514,111 @@ class ARWordSearchApp:
             self._print_summary()
 
 
+
+def _t4_measure_cell_size(corners, n_rows, n_cols):
+    if corners is None or n_rows <= 0 or n_cols <= 0:
+        return None
+    import numpy as np
+    c = np.asarray(corners, dtype=np.float32)
+    if c.shape != (4, 2):
+        return None
+    width = min(float(np.linalg.norm(c[1] - c[0])) / n_cols, float(np.linalg.norm(c[2] - c[3])) / n_cols)
+    height = min(float(np.linalg.norm(c[3] - c[0])) / n_rows, float(np.linalg.norm(c[2] - c[1])) / n_rows)
+    return width, height, min(width, height)
+
+def _t4_print_results(title, solve_result, elapsed_ms=None):
+    print(f"\n--- {title} ---", flush=True)
+    for m in getattr(solve_result, "matches", []) or []:
+        word = getattr(m, "word", "")
+        status = getattr(m, "status", "found" if getattr(m, "found", False) else "missing")
+        if status == "found":
+            print(f"{word:12s} {status:8s} start={getattr(m, 'start', None)} dir={getattr(m, 'direction', None)}", flush=True)
+        else:
+            print(f"{word:12s} {status}", flush=True)
+    if elapsed_ms is not None:
+        print(f"Reading and solving time: {elapsed_ms:.2f} ms", flush=True)
+    print("--------------------------\n", flush=True)
+
+
+def _t4_auto_switch_words(app, solve_result):
+    try:
+        base_dir = app.words_path.parent if getattr(app, "words_path", None) else Path("Images")
+        candidates = [
+            base_dir / "words.txt",
+            base_dir / "words2.txt",
+            Path("Images/words.txt"),
+            Path("Images/words2.txt"),
+        ]
+        word_files = []
+        seen = set()
+        for c in candidates:
+            if c.exists():
+                rp = str(c.resolve())
+                if rp not in seen:
+                    seen.add(rp)
+                    word_files.append(c)
+        if len(word_files) < 2 or solve_result is None:
+            return solve_result
+
+        matches = getattr(solve_result, "matches", None) or []
+        found_now = sum(
+            1 for m in matches
+            if getattr(m, "status", "found" if getattr(m, "found", False) else "missing") == "found"
+        )
+        if found_now > 0:
+            return solve_result
+
+        glyphs = getattr(app, "_last_glyphs", None)
+        grid = getattr(app, "grid", None) or getattr(solve_result, "grid", None)
+        if not glyphs or grid is None:
+            return solve_result
+
+        best_path = None
+        best_words = None
+        best_result = solve_result
+        best_count = found_now
+
+        for wf in word_files:
+            if getattr(app, "words_path", None) and wf.resolve() == app.words_path.resolve():
+                continue
+            alt_words = load_words(wf)
+            if not alt_words:
+                continue
+            alt_result = solve(
+                app.reader,
+                glyphs,
+                grid.n_rows,
+                grid.n_cols,
+                alt_words,
+                free_path=app.free_path,
+            )
+            alt_matches = getattr(alt_result, "matches", None) or []
+            alt_count = sum(
+                1 for m in alt_matches
+                if getattr(m, "status", "found" if getattr(m, "found", False) else "missing") == "found"
+            )
+            if alt_count > best_count:
+                best_count = alt_count
+                best_path = wf
+                best_words = alt_words
+                best_result = alt_result
+
+        if best_path is not None and best_words is not None:
+            app.words_path = best_path
+            app.words = best_words
+            overlay = getattr(app, "overlay", None)
+            if overlay is not None:
+                if hasattr(overlay, "set_words"):
+                    overlay.set_words(list(best_words))
+                elif hasattr(overlay, "words"):
+                    overlay.words = list(best_words)
+            print(f"[PAGE] Switched word list to {best_path} (matched {best_count}/{len(best_words)}).", flush=True)
+            return best_result
+        return solve_result
+    except Exception as exc:
+        print(f"[PAGE] Auto-switch skipped due to error: {exc}", flush=True)
+        return solve_result
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     ##for bonus
@@ -491,6 +634,7 @@ def main() -> None:
     parser.add_argument("--snapshot-dir", default="snapshots", help="Directory for saved snapshots")
     parser.add_argument("--templates", default=None, help="Optional path to letters.npz")
     parser.add_argument("--free-path",action="store_true",help="Enable bonus free-path word search")
+    parser.add_argument("--verbose-log",action="store_true",help="Print detailed LOCK/READ/VOTING logs")
 
     args = parser.parse_args()
 
@@ -506,6 +650,7 @@ def main() -> None:
         template_path=args.templates,
         free_path=args.free_path,#####
     )
+    app.verbose_log = args.verbose_log
     app.run()
 
 

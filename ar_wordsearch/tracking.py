@@ -111,6 +111,10 @@ class TrackingStateMachine:
         self.reached_track = False
         self.second_page_logged = False
         self.pending_second_page_rescan = False
+        self.reference_letters = None
+        self.reference_conf = None
+        self.reference_rotation = 0
+        self.page_change_candidate = 0
 
     def transition(self, event):
         key = (self.state, event)
@@ -557,3 +561,9 @@ class TemporalVoter:
     @property
     def samples_count(self):
         return len(self.history)
+
+def reset_page_reference(machine):
+    machine.reference_letters = None
+    machine.reference_conf = None
+    machine.reference_rotation = 0
+    machine.page_change_candidate = 0
